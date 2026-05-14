@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ask your friends</title>
+    <style>
+        * { box-sizing: border-box; font-family: sans-serif; }
+        body { margin: 0; padding: 0; background: #f4f6f9; height: 100vh; display: flex; justify-content: center; align-items: center; color: #333; }
+        .screen { width: 100%; max-width: 450px; height: 100vh; background: #ffffff; padding: 20px; display: none; flex-direction: column; position: relative; }
+        .active { display: flex; }
+        
+        /* Loading Screen Style */
+        #loading-screen { justify-content: center; align-items: center; background: #111827; color: #ffffff; }
+        .app-title-loading { font-size: 28px; font-weight: bold; font-family: 'Segoe UI', sans-serif; letter-spacing: 1px; color: #38bdf8; }
+        .spinner { width: 35px; height: 35px; border: 4px solid #374151; border-top: 4px solid #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; position: absolute; bottom: 30px; right: 30px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Start Screen Style */
+        #start-screen { justify-content: center; align-items: center; background: #1f2937; }
+        
+        /* Header Style */
+        .header { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 10px 0; border-bottom: 2px solid #e5e7eb; }
+        .coin-box { background: #fbbf24; padding: 6px 14px; border-radius: 20px; font-weight: bold; color: #000; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .setting-btn { font-size: 24px; cursor: pointer; background: none; border: none; }
+        
+        /* Menu Buttons Style */
+        .menu-container { display: flex; flex-direction: column; justify-content: center; align-items: center; flex: 1; gap: 20px; }
+        .main-btn { width: 85%; padding: 16px; font-size: 18px; font-weight: bold; border: none; border-radius: 50px; cursor: pointer; color: white; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn-orange { background: #f97316; }
+        .btn-orange:hover { background: #ea580c; }
+        .btn-blue { background: #0284c7; }
+        .btn-blue:hover { background: #0369a1; }
+        
+        /* Gameplay Screen Style */
+        .game-body { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; gap: 15px; }
+        .timer-box { font-size: 20px; font-weight: bold; color: #ef4444; background: #fee2e2; padding: 6px 16px; border-radius: 20px; }
+        .quiz-img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; display: none; }
+        .option-btn { width: 100%; padding: 14px; font-size: 16px; border: 2px solid #e5e7eb; border-radius: 12px; background: white; cursor: pointer; font-weight: 500; transition: 0.2s; }
+        .option-btn:hover { background: #f3f4f6; border-color: #9ca3af; }
+        .hint-btn { position: absolute; bottom: 20px; right: 20px; background: #eab308; color: white; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 24px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        
+        /* Custom Dialog Pop-up Style */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: white; padding: 25px; border-radius: 20px; width: 85%; max-width: 360px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .pop-icon { font-size: 50px; margin-bottom: 10px; }
+        .pop-title { font-size: 22px; font-weight: bold; margin-bottom: 10px; }
+        .pop-btn { width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. LOADING SCREEN -->
+    <div id="loading-screen" class="screen active">
+        <div class="app-title-loading">Ask your friends</div>
+        <div class="spinner"></div>
+    </div>
+
+    <!-- 2. START SCREEN -->
+    <div id="start-screen" class="screen">
+        <button class="main-btn btn-blue" onclick="goToMenu()" style="width: 60%; font-size: 22px; padding: 20px;">START</button>
+    </div>
+
+    <!-- 3. MAIN MENU SCREEN -->
+    <div id="menu-screen" class="screen">
+        <div class="header">
+            <div id="play-count" style="font-weight: bold; color:#4b5563;">ယနေ့ဆော့ခွင့်: 7/7 ကြိမ်</div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="coin-box">🪙 <span id="menu-coin">0</span></div>
+                <button class="setting-btn" onclick="openModal('setting-modal')">⚙️</button>
+            </div>
+        </div>
+        <div class="menu-container">
+            <h2 style="color:#111827; font-size: 26px; margin: 0;">🎮 Ask your friends</h2>
+            <button class="main-btn btn-orange" onclick="startPlay('proverb')">စကားပုံပြိုင်ပွဲ</button>
+            <button class="main-btn btn-blue" onclick="startPlay('general')">အထွေထွေမေးခွန်း</button>
+        </div>
+    </div>
+
+    <!-- 4. GAMEPLAY SCREEN -->
+    <div id="game-screen" class="screen">
+        <div class="header">
+            <button onclick="exitGame()" style="background:none; border:none; font-size:16px; cursor:pointer; color:#4b5563; font-weight:bold;">⬅️ ထွက်ရန်</button>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="coin-box">🪙 <span id="game-coin">0</span></div>
+            </div>
+        </div>
+        <div class="game-body">
+            <div id="timer" class="timer-box">⏱️ 10s</div>
+            <h3 id="question-text" style="text-align: center; font-size: 18px; line-height: 1.5; color:#1f2937;">မေးခွန်းစာသား...</h3>
+            <img id="question-img" class="quiz-img" src="" alt="Quiz Image">
+            <div id="options-box" style="width: 100%; display: flex; flex-direction: column; gap: 12px;"></div>
+        </div>
+        <button class="hint-btn" onclick="useHint()">?</button>
+    </div>
+
+    <!-- 🎁 CUSTOM ALERT POP-UP -->
+    <div id="alert-modal" class="modal">
+        <div class="modal-content">
+            <div id="pop-icon" class="pop-icon">✅</div>
+            <div id="pop-title" class="pop-title">မှန်ကန်ပါတယ်!</div>
+            <div id="pop-text" style="font-size: 16px; color:#4b5563;">+5 Coin ရရှိပါသည်</div>
+            <button id="pop-next-btn" class="pop-btn" onclick="closeAlertAndNext()">နောက်တစ်ခု</button>
+        </div>
+    </div>
+
+    <!-- ⚙️ SETTING MODAL -->
+    <div id="setting-modal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0;">⚙️ ဆက်တင်များ</h3>
+            <div style="margin: 20px 0; text-align: left;">
+                <label style="font-weight:bold;">🎵 အသံဖွင့်/ပိတ်:</label>
+                <input type="checkbox" id="music-toggle" checked onchange="toggleMusic()"><br><br>
+                <label style="font-weight:bold;">🔊 အသံအတိုးအကျယ်:</label>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0.5" onchange="changeVolume()">
+            </div>
+            <button onclick="closeModal('setting-modal')" style="padding: 10px 20px; border-radius:8px; border:none; background:#e5e7eb; cursor:pointer; font-weight:bold; width:100%;">ပိတ်မည်</button>
+        </div>
+    </div>
+
+<script>
+    // 🧠 မေးခွန်းနှင့် စကားပုံ ဒေတာဘေ့စ် (မေးခွန်းမထပ်စေရန် သီးသန့် ID စနစ် ထည့်ထားသည်)
+    const database = {
+        proverb: [
+            { id: "p1", q: "ခွေးရူး... မစင် (စကားပုံဖြည့်စွက်ပါ)", a: ["ကိုက်တတ်", "လှည့်ကြည့်", "စားတတ်"], correct: 1 },
+            { id: "p2", q: "ဆင်ပိန်... ကျွဲလောက် (စကားပုံဖြည့်စွက်ပါ)", a: ["မတတ်နိုင်", "မသေး", "မကြီး"], correct: 1 },
+            { id: "p3", q: "နေ့ချွတ် ညဝတ်", a: ["အဝတ်အစား", "တံခါးမင်းတုပ်", "ခြင်ထောင်"], correct: 1 },
+            { id: "p4", q: "သူ့ကိုရိုက်တော့ ချာချာလည်၊ ကြိုးကိုဆွဲပြီး ငိုရှာတယ်", a: ["ကြေးစည်", "ပတ်သာ", "မောင်း"], correct: 0 },
+            { id: "p5", q: "အစိမ်းပေါ် အဖြူတင်၊ အဖန်လာမှ နီရောင်ဆင်", a: ["ဖရဲသီး", "လက်ဖက်သုပ်", "ကွမ်းယာ"], correct: 2 },
+            { id: "p6", q: "ကန်ထဲမှာရေ၊ ရေထဲမှာမြွေ၊ မြွေခေါင်းမှာရွှေ", a: ["ကြာပန်း", "မီးခွက်", "ငါးရှဉ့်"], correct: 1 },
+            { id: "p7", q: "တောင်ကပြို၊ မြေကပတ်၊ သားကျောက်ခဲ ရေထဲနှစ်လို့မမြုပ်", a: ["ရေမြှုပ်", "ရေခဲ", "သစ်ရွက်"], correct: 1 },
+            { id: "p8", q: "သွားမရှိ လျှာမရှိ၊ စားသမျှ အသားချည်းပဲ", a: ["ဓား", "ပုဆိန်", "လွှ"], correct: 0 },
+            { id: "p9", q: "မိုးပေါ်ကကျလာ၊ အဆီတဝင်းဝင်း၊ အသားကွင်းကွင်း", a: ["မိုးရေ", "နှင်းစက်", "မျှစ်"], correct: 2 },
+            { id: "p10", q: "ခြေလေးချောင်း လက်လေးချောင်း၊ လူလိုထိုင်လို့ အူတတ်တယ်", a: ["ခွေး", "မျောက်", "ကြောင်"], correct: 0 }
+        ],
+        general: [
+            { id: "g1", q: "သနပ်ခါးသွေးရာတွင် အမြှုပ်ထွက်ပြီး အသားအရေကို ပိုမိုအေးမြစေသော သနပ်ခါးအမျိုးအစားမှာ ဘာလဲ။", a: ["ရှင်မတောင်သနပ်ခါး", "ရွှေဘိုသနပ်ခါး", "တောင်တွင်းကြီးသနပ်ခါး"], correct: 0 },
+            { id: "g2", q: "ကလေးငယ်များ လိမ္မာယဉ်ကျေးစေရန် ဆုံးမရာ၌ သုံးသော 'ဗျဂ္ဃ' စကားဟူသည် မည်သို့သော စကားမျိုးလဲ။", a: ["ကြောက်ရွံ့စေရန် ခြောက်လှန့်သောစကား", "နူးညံ့သိမ်မွေ့စွာ ချော့မော့သောစကား", "တရားဓမ္မဖြင့် ထိန်းကျောင်းသောစကား"], correct: 0 },
+            { id: "g3", q: "မြန်မာ့ကျေးလက်လူနေမှုဘဝတွင် နွားနို့ညှစ်ရာ၌ နို့ထွက်ကောင်းစေရန် ရှေးဦးစွာ မည်သို့ပြုလုပ်ပေးရသနည်း။", a: ["အစာကျွေးရသည်", "နွားကလေးကို အရင်နို့စို့ခွင့်ပေးရသည်", "နွားမကြီးကို ရေချိုးပေးရသည်"], correct: 1 },
+            { id: "g4", q: "မုန့်လုံးရေပေါ် ပြုလုပ်ရာတွင် မုန့်လုံးများ ကျက်မကျက်ကို မည်သို့အတည်ပြု သိရှိနိုင်သနည်း။", a: ["မုန့်လုံးများ အောက်ခြေသို့ နစ်သွားလျှင်", "မုန့်လုံးများ ရေပေါ်သို့ ပေါ်တက်လာလျှင်", "မုန့်လုံးများ အရောင်ပြောင်းသွားလျှင်"], correct: 1 },
+            { id: "g5", q: "ရှေးမြန်မာအိမ်ကြီးများတွင် ဧည့်သည်များအတွက် ရည်ရွယ်၍ အိမ်ရှေ့တွင် ထားရှိလေ့ရှိသော 'ရေချမ်းစင်' ၏ အဓိကအဓိပ္ပာယ်မှာ ဘာလဲ။", a: ["အိမ်အလှဆင်ရန်", "စေတနာနှင့် ဧည့်ဝတ်ကျေပွန်မှုကို ပြသရန်", "ကျန်းမာရေးအတွက်"], correct: 1 },
+            { id: "g6", q: "သီးနှံများ အခြောက်လှန်းရန်နှင့် စပါးပြာရန် အဓိကအသုံးပြုသော ဝါးဖြင့်ရက်ထားသည့် အဝိုင်းပြား ကိရိယာကို ဘည်သို့ခေါ်သနည်း။", a: ["စကာ", "တောင်း", "စကော"], correct: 2 },
+            { id: "g7", q: "မြန်မာ့ရိုးရာ စားသောက်မှုပုံစံတွင် လက်ဖက်သုပ်ကို ပိုမိုမွှေးကြိုင်စေရန် မည်သည့်အဆီကို အဓိကသုံးသနည်း။", a: ["နှမ်းဆီစစ်စစ်", "မြေပဲဆီ", "အုန်းဆီ"], correct: 0 },
+            { id: "g8", q: "လူကြီးမိဘများရှေ့မှ ဖြတ်သန်းသွားရသည့်အခါ ပြုမူရမည့် မြန်မာ့ရိုးရာ ယဉ်ကျေးမှုမှာ ဘာလဲ။", a: ["ဦးခေါင်းကို အနည်းငယ်ညွှတ်၍ ကိုယ်ကိုကိုင်းသွားရန်", "အမြန်ဆုံး ပြေးသွားရန်", "မတ်မတ်ရပ်၍ သွားရန်"], correct: 0 },
+            { id: "g9", q: "ထမင်းချက်သည့်အခါ မီးခိုးနံ့မနံစေရန်နှင့် ထမင်းလုံးလှစေရန် မည်သည့်ရိုးရာနည်းလမ်းကို သုံးကြသနည်း။", a: ["ရေများများထည့်ခြင်း", "ထမင်းရည်ငှဲ့ပြီးနောက် မီးခဲပေါ်တွင် ခဏနှပ်ထားခြင်း", "အဖုံးကို ဖွင့်ထားခြင်း"], correct: 1 },
+            { id: "g10", q: "ကလေးငယ်များ ခေါင်းကိုက်ခြင်း၊ အပူကန်ခြင်း ဖြစ်ပါက နဖူးပေါ်တွင် ကပ်ပေးလေ့ရှိသော ရိုးရာသဘာဝဆေးဖက်ဝင် အရွက်မှာ ဘာလဲ။", a: ["မန်ကျည်းရွက်", "ကွမ်းရွက်", "ဗူးရွက်"], correct: 1 },
+            { id: "g11", q: "မင်းမှာ ဖယောင်းတိုင် ၅ တိုင်ရှိတယ်။ ၃ တိုင်ကို မီးညှိလိုက်ရင် နောက်ဆုံးမှာ ဘယ်နှစ်တိုင် ကျန်မလဲ။", a: ["၅ တိုင်", "၃ တိုင်", "၂ တိုင်"], correct: 1 },
+            { id: "g12", q: "ပြိုင်ပွဲတစ်ခုမှာ ဒုတိယနေရာကလူကို ကျော်တက်လိုက်ရင် မင်းက ဘယ်နှစ်နေရာကို ရောက်သွားမလဲ။", a: ["ပထမနေရာ", "ဒုတိယနေရာ", "တတိယနေရာ"], correct: 1 },
+            { id: "g13", q: "ဘယ်အရာက အမြဲတမ်း အပေါ်ကိုပဲတက်ပြီး ဘယ်တော့မှ ပြန်မကျလာဘူးလဲ။", a: ["မိုးတိမ်", "မီးခိုး", "မင်းရဲ့အသက်"], correct: 2 },
+            { id: "g14", q: "ကွန်ပျူတာတစ်လုံးနဲ့ ကီးဘုတ်တစ်ခုမှာ 'အာကာသ' (Space) ဘယ်မှာရှိသလဲ။", a: ["မော်နီတာထဲမှာ", "Spacebar ခလုတ်ပေါ်မှာ", "အင်တာနက်ထဲမှာ"], correct: 1 },
+            { id: "g15", q: "ဘယ်လမှာ ရက်ပေါင်း ၂၈ ရက် ရှိသလဲ။", a: ["ဖေဖော်ဝါရီလပဲရှိတယ်", "လတိုင်းမှာရှိတယ်", "၄ နှစ်မှတစ်ခါပဲရှိတယ်"], correct: 1 },
+            { id: "g16", q: "မွေးကတည်းက စကားမပြောနိုင်ပေမယ့် ကမ္ဘာ့ဘာသာစကားအားလုံးကို ပြန်ပြောနိုင်တဲ့အရာက ဘာလဲ။", a: ["စက်ရုပ် AI", "ပဲ့တင်သံ", "ကြက်တူရွေး"], correct: 1 },
+            { id: "g17", q: "အဝတ်လှန်းစင်ပေါ်မှာ အင်္ကျီ ၅ ထည်ကို ၅ နာရီလှန်းရရင် အင်္ကျီ ၁၀ ထည်ဆိုရင် ဘယ်နှစ်နာရီ လှန်းရမလဲ။", a: ["၁၀ နာရီ", "၅ နာရီ", "၂ နာရီခွဲ"], correct: 1 },
+            { id: "g18", q: "မျက်လုံးဖွင့်ထားရင် ဘယ်တော့မှ မြင်လို့မရတဲ့အရာက ဘာလဲ။", a: ["အမှောင်ထု", "အိပ်မက်", "ကိုယ့်မျက်တောင်"], correct: 1 },
+            { id: "g19", q: "မင်းအနားမှာ ရှိနေပေမယ့် လက်နဲ့ကိုင်လို့မရ၊ ဖမ်းလို့မရဘဲ မင်းနောက်ကိုပဲ အမြဲလိုက်နေတဲ့အရာက ဘာလဲ။", a: ["လေထု", "မင်းရဲ့အရိပ်", "အချိန်"], correct: 1 },
+            { id: "g20", q: "သူ့ကို ဝယ်တဲ့အချိန်မှာ အမည်းရောင်၊ သုံးတဲ့အချိန်မှာ အနီရောင်၊ ပစ်လိုက်တဲ့အချိန်မှာ မီးခိုးရောင် ဖြစ်သွားတာ ဘာလဲ။", a: ["မီးသွေး", "သံလိုက်", "လက်ဖက်ခြောက်"], correct: 0 }
+        ]
+    };
+
+    // 🔊 Synthesizer Audio Engine
+    const AudioEngine = {
+        ctx: null,
+        init() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+        play(type) {
+            try {
+                this.init();
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                if (type === 'success') {
+                    osc.frequency.setValueAtTime(523.25, this.ctx.currentTime);
+                    osc.frequency.setValueAtTime(659.25, this.ctx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                    osc.start(); osc.stop(this.ctx.currentTime + 0.3);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.25);
+                    osc.start(); osc.stop(this.ctx.currentTime + 0.25);
+                }
+            } catch(e) { console.log("Audio Error"); }
+        }
+    };
+
+    let coins = parseInt(localStorage.getItem('coins')) || 0;
+    let playLimit = parseInt(localStorage.getItem('playLimit')) || 7;
+    // 💾 ဖြေပြီးသားမေးခွန်း ID များကို သိမ်းဆည်းသည့်စနစ်
+    let answeredQuestions = JSON.parse(localStorage.getItem('answeredQuestions')) || [];
+
+    let currentQuestions = [];
+    let currentIdx = 0;
+    let gameTimer;
+    let timeLeft = 10;
+    let soundEnabled = true;
+
+    const todayStr = new Date().toDateString();
+    let lastPlayDate = localStorage.getItem('lastPlayDate') || "";
+    if (lastPlayDate !== todayStr) {
+        playLimit = 7;
+        localStorage.setItem('playLimit', playLimit);
+        localStorage.setItem('lastPlayDate', todayStr);
+    }
+
+    window.onload = function() {
+        updateUI();
+        setTimeout(() => {
+            document.getElementById('loading-screen').classList.remove('active');
+            document.getElementById('start-screen').classList.add('active');
+        }, 10000);
+    };
+
+    function goToMenu() {
+        document.getElementById('start-screen').classList.remove('active');
+        document.getElementById('menu-screen').classList.add('active');
+    }
+
+    function updateUI() {
+        document.getElementById('menu-coin').innerText = coins;
+        document.getElementById('game-coin').innerText = coins;
+        document.getElementById('play-count').innerText = `ယနေ့ဆော့ခွင့်: ${playLimit}/7 ကြိမ်`;
+        localStorage.setItem('coins', coins);
+        localStorage.setItem('answeredQuestions', JSON.stringify(answeredQuestions));
+    }
+
+    function startPlay(type) {
+        if(playLimit <= 0) {
+            showCustomAlert('❌', 'ကစားခွင့်ကုန်ပါပြီ', 'မနက်ဖြန်မှ ပြန်လာခဲ့ပါ ခင်ဗျာ။', true);
+            return;
+        }
+
+        let rawData = database[type];
+        // ဖြေပြီးသားမေးခွန်းများကို စစ်ထုတ်ပြီး မဖြေရသေးသည်ကိုသာ ယူရန်
+        let unplayedQuestions = rawData.filter(q => !answeredQuestions.includes(q.id));
+
+        // မေးခွန်းအားလုံး ကုန်သွားပါက ၎င်း Category အတွက် သမိုင်းကြောင်း Reset လုပ်မည်
+        if (unplayedQuestions.length < 5) {
+            answeredQuestions = answeredQuestions.filter(id => !rawData.map(q => q.id).includes(id));
+            unplayedQuestions = rawData;
+        }
+
+        playLimit--;
+        localStorage.setItem('playLimit', playLimit);
+        updateUI();
+
+        currentQuestions = [...unplayedQuestions].sort(() => 0.5 - Math.random()).slice(0, 5);
+        currentIdx = 0;
+
+        document.getElementById('menu-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        clearInterval(gameTimer);
+        if(currentIdx >= currentQuestions.length) {
+            showCustomAlert('🎉', 'ပြီးဆုံးပါပြီ', `လက်ရှိရမှတ်စုစုပေါင်း: 🪙 ${coins}`, true);
+            return;
+        }
+
+        let current = currentQuestions[currentIdx];
+        document.getElementById('question-text').innerText = `မေးခွန်း (${currentIdx+1}/5):\n${current.q}`;
+        
+        let optionsBox = document.getElementById('options-box');
+        optionsBox.innerHTML = "";
+        current.a.forEach((opt, idx) => {
+            let btn = document.createElement('button');
+            btn.className = "option-btn";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(idx);
+            optionsBox.appendChild(btn);
+        });
+
+        timeLeft = 10;
+        document.getElementById('timer').innerText = `⏱️ ${timeLeft}s`;
+        gameTimer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = `⏱️ ${timeLeft}s`;
+            if(timeLeft <= 0) {
+                clearInterval(gameTimer);
+                if(soundEnabled) AudioEngine.play('wrong');
+                // အချိန်ကုန်သွားလျှင်လည်း မေးခွန်းဟောင်းပြန်မပေါ်စေရန် ID သိမ်းဆည်းမည်
+                answeredQuestions.push(current.id);
+                updateUI();
+                showCustomAlert('❌', 'အချိန်ကုန်သွားပါပြီ', 'နောက်မေးခွန်းသို့ ကူးပါမည်။', false);
+            }
+        }, 1000);
+    }
+
+    function checkAnswer(selectedIdx) {
+        clearInterval(gameTimer);
+        let current = currentQuestions[currentIdx];
+        
+        if (!answeredQuestions.includes(current.id)) {
+            answeredQuestions.push(current.id);
+        }
+
+        if(selectedIdx === current.correct) {
+            if(soundEnabled) AudioEngine.play('success');
+            coins += 5;
+            updateUI();
+            showCustomAlert('✅', 'မှန်ကန်ပါတယ်!', '+5 Coin ရရှိပါသည်', false);
+        } else {
+            if(soundEnabled) AudioEngine.play('wrong');
+            updateUI();
+            showCustomAlert('❌', 'မှားယွင်းပါသည်', `အဖြေမှန်မှာ: ${current.a[current.correct]}`, false);
+        }
+    }
+
+    let isGameOverTrigger = false;
+    function showCustomAlert(icon, title, text, isGameOver) {
+        isGameOverTrigger = isGameOver;
+        document.getElementById('pop-icon').innerText = icon;
+        document.getElementById('pop-title').innerText = title;
+        document.getElementById('pop-text').innerText = text;
+        document.getElementById('pop-next-btn').innerText = isGameOver ? "ပင်မစာမျက်နှာသို့" : "နောက်တစ်ခု";
+        document.getElementById('alert-modal').style.display = "flex";
+    }
+
+    function closeAlertAndNext() {
+        document.getElementById('alert-modal').style.display = "none";
+        if(isGameOverTrigger) {
+            exitGame();
+        } else {
+            currentIdx++;
+            loadQuestion();
+        }
+    }
+
+    function useHint() {
+        if(coins < 10) {
+            alert("🪙 Hint သုံးရန် ၁၀ Coin လိုအပ်ပါသည်။");
+            return;
+        }
+        if(confirm("💡 ၁၀ Coin နှုတ်ပြီး အဖြေမှန်ကြည့်မလား?")) {
+            coins -= 10;
+            updateUI();
+            let current = currentQuestions[currentIdx];
+            alert(`💡 အဖြေမှန်မှာ: "${current.a[current.correct]}" ဖြစ်ပါတယ်`);
+        }
+    }
+
+    function exitGame() {
+        clearInterval(gameTimer);
+        document.getElementById('game-screen').classList.remove('active');
+        document.getElementById('menu-screen').classList.add('active');
+    }
+
+    function openModal(id) { document.getElementById(id).style.display = "flex"; }
+    function closeModal(id) { document.getElementById(id).style.display = "none"; }
+    function toggleMusic() { soundEnabled = document.getElementById('music-toggle').checked; }
+    function changeVolume() {}
+</script>
+</body>
+</html>
